@@ -47,7 +47,11 @@ public class MonsterItem : MonoBehaviour
 	{
 		if ( startedDead )
 		{
+			//MonsterItems are reused for every group, so clear anything left over from the last one.
+			//Otherwise Apply() would write it to this monster and bring it back to life.
+			tempCurrentHealth = currentShield = currentSorc = sunderModify = 0;
 			isDead = true;
+			UpdateUI();
 			return damage;
 		}
 
@@ -107,7 +111,8 @@ public class MonsterItem : MonoBehaviour
 			if ( damageUsed == currentDead )
 			{
 				isDead = true;
-				currentShield = 0; //Set to 0 so remaining armor doesn't algorithmically resurrect dead enemies?
+				tempCurrentHealth = 0; //Lethal kills while there is health left, which must not be saved
+				currentShield = 0;//Set to 0 so remaining armor doesn't algorithmically resurrect dead enemies?
 				//Restore Sunder for next enemy if necessary. When an enemy is defeated, Sunder applies to the next enemy as well.
 				if (startedSunder) { modifier.Sunder = true; }
 				break;
