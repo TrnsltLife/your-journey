@@ -48,9 +48,7 @@ public class CampaignScreen : MonoBehaviour
 		Debug.Log("scenarioVersion: " + currentScenario.scenarioVersion);
 
 		tm = FindObjectOfType<TitleManager>();
-		tm.LoadScenarioImage(currentScenario.coverImage);
-
-		OnShowStory();
+		tm.LoadScenarioImage(CoverImageFor(currentScenario));
 
 		bool finishedCampaign = !campaignState.scenarioStatus.Any( x => x == ScenarioStatus.NotPlayed );
 
@@ -88,6 +86,12 @@ public class CampaignScreen : MonoBehaviour
 		{
 			backButton.interactable = true;
 		} );
+	}
+
+	//scenario image, or campaign image as a fallback
+	string CoverImageFor( CampaignItem item )
+	{
+		return string.IsNullOrEmpty( item.coverImage ) ? campaign.coverImage : item.coverImage;
 	}
 
 	void CheckCampaignStatus()
@@ -166,7 +170,7 @@ public class CampaignScreen : MonoBehaviour
 
 		selectedIndex = index;
 
-		coverImage = campaign.scenarioCollection[selectedIndex].coverImage ?? campaign.coverImage; //scenario image, or campaign image as a fallback
+		coverImage = CoverImageFor(campaign.scenarioCollection[selectedIndex]);
 		tm.LoadScenarioImage(coverImage);
 
 		CampaignItem ci = campaignState.campaign.scenarioCollection[selectedIndex];
@@ -327,6 +331,7 @@ public class CampaignScreen : MonoBehaviour
 	public void OnShowStory()
 	{
 		storyBoxFormElement.storyText.text = campaignState.campaign.storyText;
+		tm.LoadScenarioImage(campaign.coverImage);
 	}
 
 	public void OnShowStory(int scenarioIndex)

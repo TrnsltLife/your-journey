@@ -10,8 +10,8 @@ using UnityEngine;
 /// </summary>
 public class Bootstrap
 {
-	public static readonly string AppVersion = "0.40";
-	public static readonly string FormatVersion = "1.40";
+	public static readonly string AppVersion = "0.41";
+	public static readonly string FormatVersion = "1.41";
 
 	//REQUIRED for playing ANY scenario, bootstraps the scenario
 	public static GameStarter gameStarter;
