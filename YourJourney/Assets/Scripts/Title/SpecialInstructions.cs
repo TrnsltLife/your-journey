@@ -135,6 +135,7 @@ public class SpecialInstructions : MonoBehaviour
 		finalFader.DOFade( 1, .5f ).OnComplete( () =>
 		{
 			gameObject.SetActive( false );
+			FindObjectOfType<TitleManager>().ClearScenarioImage();
 			FindObjectOfType<TitleManager>().ResetScreen();
 		} );
 	}

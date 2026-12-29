@@ -38,6 +38,9 @@ public class TitleManager : MonoBehaviour
 
 	public void LoadScenarioImage(string base64Image)
 	{
+		//The Image may be switched off in the scene to get it out of the way while editing, so don't rely on the scene setting
+		scenarioOverlay.GetComponent<Image>().enabled = true;
+
 		if (base64Image == null || base64Image.Length == 0)
 		{
 			scenarioOverlay.GetComponent<Image>().sprite = null;
@@ -125,6 +128,10 @@ public class TitleManager : MonoBehaviour
 		newBcg = newButton.GetComponent<CanvasGroup>();
 		loadBcg = loadButton.GetComponent<CanvasGroup>();
 		loadingText = scenarioOverlayText.GetComponent<TextMeshProUGUI>();
+
+		//Start with no cover image and no loading text, however they were left in the scene
+		ClearScenarioImage();
+		scenarioOverlayText.SetActive(false);
 
         //find campaign packages and unzip them into folders
         FileManager.UnpackCampaigns();

@@ -491,26 +491,33 @@ public class TileGroup
 		//Debug.Log( "USED POSITIONS: " + usedPositions.Count );
 		//Debug.Log( "FOUND OPEN POSITIONS: " + allOpenAttachTransforms.Count() );
 
-		//sanity check, max number of events based on how many requested and how many actually found in group how many actual open positions
-		int max = Mathf.Min( interactionGroupArray.Length, Mathf.Min( chapter.randomInteractionGroupCount, allOpenAttachTransforms.Count() ) );
+		//Events marked "always add" are all placed, and count toward the number requested.
+		IInteraction[] required = interactionGroupArray.Where( x => x.isAlwaysAdded ).ToArray();
+		IInteraction[] optional = interactionGroupArray.Where( x => !x.isAlwaysAdded ).ToArray();
+
+		//The others fill what is left of the requested number, as far as there are open positions.
+		//(Older editors could save a negative number.)
+		int wanted = Mathf.Min( chapter.randomInteractionGroupCount, allOpenAttachTransforms.Count() );
+		int optionalCount = Mathf.Clamp( wanted - required.Length, 0, optional.Length );
+
+		//The group was shuffled above, so the first ones are a random pick.
+		IInteraction[] igs = required.Concat( optional.Take( optionalCount ) ).ToArray();
+		int max = igs.Length;
 		//Debug.Log( $"GRABBING {max} EVENTS" );
 
-		//generate random indexes to interactions within the group
-		int[] rnds = GlowEngine.GenerateRandomNumbers( max );
-		//randomly get randomInteractionGroupCount number of interactions
-		IInteraction[] igs = new IInteraction[max];
-		for ( int i = 0; i < max; i++ )
-		{
-			igs[i] = interactionGroupArray[rnds[i]];
-			//Debug.Log( $"CHOSE EVENT: {igs[i].dataName} WITH TYPE {igs[i].tokenType}" );
-		}
-
 		//create the tokens on random tiles for the interactions we just got
-		int[] rands = GlowEngine.GenerateRandomNumbers( max );
+		//Open positions are used in shuffled order; "always add" events come first, so they get them.
+		int[] rands = GlowEngine.GenerateRandomNumbers( Mathf.Min( max, allOpenAttachTransforms.Count ) );
+		List<Vector3> placedPositions = new List<Vector3>();
 		for ( int i = 0; i < max; i++ )
 		{
 			//get tile this transform position belongs to
-			Transform chosenAttachTransform = allOpenAttachTransforms[rands[i]];
+			Vector3 nudge = Vector3.zero;
+			Transform chosenAttachTransform = i < allOpenAttachTransforms.Count
+				? allOpenAttachTransforms[rands[i]]
+				: LeastCrowdedAttachTransform( usedPositions, placedPositions, out nudge ); //only "always add" events get here
+			if ( chosenAttachTransform == null )
+				break;
 			Tile tile = chosenAttachTransform.parent.GetComponent<Tile>();
 			//Debug.Log( "TILE #:" + tile.baseTile.idNumber );
 			//if the token points to a persistent event, swap the token type with the event it's delegating to
@@ -605,7 +612,8 @@ public class TileGroup
 			{
 				go.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
 			}
-			go.transform.position = new Vector3(chosenAttachTransform.position.x, go.transform.position.y, chosenAttachTransform.position.z );
+			go.transform.position = new Vector3(chosenAttachTransform.position.x, go.transform.position.y, chosenAttachTransform.position.z ) + nudge;
+			placedPositions.Add( go.transform.position );
 			go.GetComponent<MetaData>().tokenType = HandlePersistentTokenSwap( igs[i].dataName );//igs[i].tokenType;
 			go.GetComponent<MetaData>().personType = igs[i].personType;
 			go.GetComponent<MetaData>().terrainType = igs[i].terrainType;
@@ -633,6 +641,42 @@ public class TileGroup
 				metaData = new MetaDataJSON( go.GetComponent<MetaData>() ),
 			} );
 		}
+	}
+
+	/// <summary>
+	/// For an "always add" event when no position is free: the one farthest from the tokens already there,
+	/// jogged diagonally if it would overlap one. Null if the tiles have no token positions at all.
+	/// </summary>
+	Transform LeastCrowdedAttachTransform( List<Transform> usedPositions, List<Vector3> placedPositions, out Vector3 nudge )
+	{
+		nudge = Vector3.zero;
+		Vector2 Flat( Vector3 v ) => new Vector2( v.x, v.z );
+		List<Vector3> taken = usedPositions.Select( x => x.position ).Concat( placedPositions ).ToList();
+
+		Transform best = null;
+		float bestDistance = -1;
+		foreach ( Transform attach in GlowEngine.ShuffleArray( tileList.SelectMany( t => t.GetChildren( "token attach" ) ).ToArray() ) )
+		{
+			float distance = taken.Count == 0 ? float.MaxValue : taken.Min( p => Vector2.Distance( Flat( p ), Flat( attach.position ) ) );
+			if ( distance > bestDistance )
+			{
+				best = attach;
+				bestDistance = distance;
+			}
+		}
+
+		//A token is 0.4 across on a hex tile and 0.5 on a square one. Jog far enough that both can be clicked,
+		//toward whichever diagonal is clearest of the other tokens.
+		const float jog = 0.2f;
+		if ( best != null && bestDistance < 0.4f )
+		{
+			Vector3 spot = best.position;
+			Vector3[] diagonals = { new Vector3( jog, 0, jog ), new Vector3( jog, 0, -jog ), new Vector3( -jog, 0, jog ), new Vector3( -jog, 0, -jog ) };
+			nudge = GlowEngine.ShuffleArray( diagonals )
+				.OrderByDescending( d => taken.Min( p => Vector2.Distance( Flat( p ), Flat( spot + d ) ) ) )
+				.First();
+		}
+		return best;
 	}
 
 	Transform[] AddFixedToken( Tile tile )
