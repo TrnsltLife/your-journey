@@ -21,6 +21,7 @@ public abstract class InteractionBase : IInteraction
 	public bool isPersistent { get; set; }
 	public bool isPlaced { get; set; }
 	public bool isReusable { get; set; }
+	public bool isAlwaysAdded { get; set; }
 
 	abstract public string TranslationKey(string suffix);
 }
