@@ -645,7 +645,7 @@ public class TileGroup
 
 	/// <summary>
 	/// For an "always add" event when no position is free: the one farthest from the tokens already there,
-	/// nudged aside if it is right on top of one. Null if the tiles have no token positions at all.
+	/// jogged diagonally if it would overlap one. Null if the tiles have no token positions at all.
 	/// </summary>
 	Transform LeastCrowdedAttachTransform( List<Transform> usedPositions, List<Vector3> placedPositions, out Vector3 nudge )
 	{
@@ -665,10 +665,16 @@ public class TileGroup
 			}
 		}
 
-		if ( bestDistance < 0.3f )
+		//A token is 0.4 across on a hex tile and 0.5 on a square one. Jog far enough that both can be clicked,
+		//toward whichever diagonal is clearest of the other tokens.
+		const float jog = 0.2f;
+		if ( best != null && bestDistance < 0.4f )
 		{
-			float angle = UnityEngine.Random.Range( 0f, 2f * Mathf.PI );
-			nudge = new Vector3( Mathf.Cos( angle ), 0, Mathf.Sin( angle ) ) * 0.35f;
+			Vector3 spot = best.position;
+			Vector3[] diagonals = { new Vector3( jog, 0, jog ), new Vector3( jog, 0, -jog ), new Vector3( -jog, 0, jog ), new Vector3( -jog, 0, -jog ) };
+			nudge = GlowEngine.ShuffleArray( diagonals )
+				.OrderByDescending( d => taken.Min( p => Vector2.Distance( Flat( p ), Flat( spot + d ) ) ) )
+				.First();
 		}
 		return best;
 	}
